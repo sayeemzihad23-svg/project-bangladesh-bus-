@@ -327,3 +327,8 @@
     min-width: 88px !important;
   }
 }
+
+/* === REMOVE ANALOG SPEEDOMETER DIAL === */
+#v4dial {
+  display: none !important;
+}
