@@ -124,7 +124,7 @@ export class Controls {
     this.throttle = Number(this.pedals.has("gas") || this.keys.has("w") || this.keys.has("arrowup"));
     this.brake = Number(this.pedals.has("brake") || this.keys.has("s") || this.keys.has("arrowdown") || this.keys.has(" "));
     if (this.brake > 0) this.throttle = 0;
-    el("wheel").style.transform = `rotate(${-this.steering * 180}deg)`;
+    el("wheel").style.transform = `rotate(${this.steering * 145}deg)`;
     return { throttle: this.throttle, brake: this.brake, steering: this.steering };
   }
 

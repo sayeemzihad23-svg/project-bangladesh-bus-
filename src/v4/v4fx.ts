@@ -2,307 +2,205 @@ import * as THREE from "three";
 
 export class V4LiveFX {
   group = new THREE.Group();
-  pedestrians: { mesh: THREE.Group; phase: number; speed: number; dir: number; baseX: number; baseZ: number }[] = [];
-  boardingPax: { mesh: THREE.Group; active: boolean; progress: number; startX: number }[] = [];
-  hawkers: { mesh: THREE.Group; phase: number; baseZ: number }[] = [];
+  crosser: THREE.Group;
+  crossDir = 1;
+  crossX = -8;
+  crossZ = 45; // world Z on the road
+  phase = 0;
+
+  cow: THREE.Group;
+  cowZ = 95;
+
+  policeGroup = new THREE.Group();
+  policeZ = 155;
   policeBeacon: THREE.PointLight | null = null;
   policeLensR: THREE.Mesh | null = null;
   policeLensB: THREE.Mesh | null = null;
-  rainPoints: THREE.Points | null = null;
-  bloodPoints: THREE.Points | null = null;
-  bloodVel: THREE.Vector3[] = [];
-  bloodLife = 0;
-  rainActive = false;
+
   flashEl: HTMLDivElement | null = null;
   time = 0;
+  initialized = false;
 
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
-    this.buildFlashOverlay();
-    this.buildPedestrians();
-    this.buildBoardingPassengers();
-    this.buildHawkers();
+    this.group.traverse((o) => { o.frustumCulled = false; });
+    this.buildFlash();
+
+    // 1. Single realistic road crosser
+    this.crosser = this.makePerson(0xe53935, 0x1e293b);
+    this.group.add(this.crosser);
+
+    // 2. Single cow calmly on the shoulder
+    this.cow = this.makeCow(0x8d6e63);
+    this.group.add(this.cow);
+
+    // 3. Police checkpoint on the shoulder
     this.buildPolice();
-    this.buildRain();
-    this.buildBloodParticles();
+    this.group.add(this.policeGroup);
   }
 
-  private buildFlashOverlay() {
-    if (document.getElementById("v4hitFlash")) return;
+  private buildFlash() {
+    if (document.getElementById("v4hitFlash")) {
+      this.flashEl = document.getElementById("v4hitFlash") as HTMLDivElement;
+      return;
+    }
     const div = document.createElement("div");
     div.id = "v4hitFlash";
     div.style.cssText =
-      "position:fixed;inset:0;background:radial-gradient(circle,transparent 30%,rgba(220,0,0,0.68) 100%);pointer-events:none;opacity:0;transition:opacity 180ms ease;z-index:9999;";
+      "position:fixed;inset:0;background:radial-gradient(circle,transparent 30%,rgba(220,0,0,0.72) 100%);pointer-events:none;opacity:0;transition:opacity 180ms ease;z-index:9999;";
     document.body.appendChild(div);
     this.flashEl = div;
   }
 
-  private makePerson(shirtColor: number, pantColor: number, skinColor = 0xd29c72, hatColor?: number): THREE.Group {
+  private makePerson(shirt: number, pant: number, hat?: number): THREE.Group {
     const g = new THREE.Group();
-    const skinMat = new THREE.MeshLambertMaterial({ color: skinColor });
-    const shirtMat = new THREE.MeshLambertMaterial({ color: shirtColor });
-    const pantMat = new THREE.MeshLambertMaterial({ color: pantColor });
+    const skinMat = new THREE.MeshBasicMaterial({ color: 0xc68642 });
+    const shirtMat = new THREE.MeshBasicMaterial({ color: shirt });
+    const pantMat = new THREE.MeshBasicMaterial({ color: pant });
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), skinMat);
-    head.position.y = 1.55;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), skinMat);
+    head.position.y = 1.62;
     g.add(head);
 
-    if (hatColor !== undefined) {
+    if (hat !== undefined) {
       const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.17, 0.18, 0.1, 8),
-        new THREE.MeshLambertMaterial({ color: hatColor })
+        new THREE.CylinderGeometry(0.19, 0.21, 0.12, 10),
+        new THREE.MeshBasicMaterial({ color: hat })
       );
-      cap.position.y = 1.66;
+      cap.position.y = 1.76;
       g.add(cap);
     }
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.56, 0.2), shirtMat);
-    body.position.y = 1.12;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.22), shirtMat);
+    body.position.y = 1.18;
     g.add(body);
 
-    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.14), pantMat);
-    leftLeg.position.set(-0.09, 0.52, 0);
-    leftLeg.name = "legL";
-    g.add(leftLeg);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.16), pantMat);
+    legL.position.set(-0.11, 0.45, 0);
+    legL.name = "legL";
+    g.add(legL);
 
-    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.14), pantMat);
-    rightLeg.position.set(0.09, 0.52, 0);
-    rightLeg.name = "legR";
-    g.add(rightLeg);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.16), pantMat);
+    legR.position.set(0.11, 0.45, 0);
+    legR.name = "legR";
+    g.add(legR);
 
-    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), shirtMat);
-    leftArm.position.set(-0.24, 1.1, 0);
-    leftArm.name = "armL";
-    g.add(leftArm);
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.56, 0.11), shirtMat);
+    armL.position.set(-0.29, 1.16, 0);
+    armL.name = "armL";
+    g.add(armL);
 
-    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), shirtMat);
-    rightArm.position.set(0.24, 1.1, 0);
-    rightArm.name = "armR";
-    g.add(rightArm);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.56, 0.11), shirtMat);
+    armR.position.set(0.29, 1.16, 0);
+    armR.name = "armR";
+    g.add(armR);
 
     return g;
   }
 
-  private buildPedestrians() {
-    const colors = [0x1e88e5, 0xe53935, 0x43a047, 0xfb8c00, 0x8e24aa, 0x00897b];
-    for (let i = 0; i < 12; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
-      const p = this.makePerson(colors[i % colors.length], 0x263238);
-      const bx = side * (9.5 + (i % 3) * 1.4);
-      const bz = -10 - i * 18;
-      p.position.set(bx, 0, bz);
-      this.group.add(p);
-      this.pedestrians.push({
-        mesh: p,
-        phase: Math.random() * Math.PI * 2,
-        speed: 1.4 + Math.random() * 1.1,
-        dir: i % 2 === 0 ? 1 : -1,
-        baseX: bx,
-        baseZ: bz,
-      });
-    }
-  }
+  private makeCow(color = 0x8d6e63): THREE.Group {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 1.7), mat);
+    body.position.y = 1.0;
+    g.add(body);
 
-  private buildBoardingPassengers() {
-    for (let i = 0; i < 4; i++) {
-      const p = this.makePerson(0xffca28, 0x37474f);
-      p.visible = false;
-      this.group.add(p);
-      this.boardingPax.push({ mesh: p, active: false, progress: 0, startX: 6.5 + i * 1.2 });
-    }
-  }
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.6), mat);
+    head.position.set(0, 1.3, 1.0);
+    g.add(head);
 
-  private buildHawkers() {
-    for (let i = 0; i < 3; i++) {
-      const h = this.makePerson(0xd84315, 0x4e342e, 0xc68642, 0xf9a825);
-      const basket = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.28, 0.2, 0.18, 10),
-        new THREE.MeshLambertMaterial({ color: 0xa1887f })
-      );
-      basket.position.set(0, 1.82, 0);
-      h.add(basket);
-      const bz = -25 - i * 55;
-      h.position.set(8.2, 0, bz);
-      this.group.add(h);
-      this.hawkers.push({ mesh: h, phase: i * 1.5, baseZ: bz });
+    for (const [x, z] of [[-0.3, 0.55], [0.3, 0.55], [-0.3, -0.55], [0.3, -0.55]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.16), mat);
+      leg.position.set(x, 0.31, z);
+      g.add(leg);
     }
+    return g;
   }
 
   private buildPolice() {
-    const police = this.makePerson(0x1565c0, 0x0d47a1, 0xd29c72, 0x0d47a1);
-    police.position.set(8.6, 0, -42);
-    this.group.add(police);
-
-    // Police bike/post strobe bar
-    const post = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 1.2, 0.35),
-      new THREE.MeshLambertMaterial({ color: 0xffffff })
-    );
-    post.position.set(9.4, 0.6, -42);
-    this.group.add(post);
+    const police = this.makePerson(0x1565c0, 0x0d47a1, 0x0d47a1);
+    this.policeGroup.add(police);
 
     this.policeLensR = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 0.14, 0.14),
+      new THREE.BoxGeometry(0.24, 0.16, 0.16),
       new THREE.MeshBasicMaterial({ color: 0xff1744 })
     );
-    this.policeLensR.position.set(9.28, 1.32, -42);
-    this.group.add(this.policeLensR);
+    this.policeLensR.position.set(-0.18, 2.15, 0);
+    this.policeGroup.add(this.policeLensR);
 
     this.policeLensB = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 0.14, 0.14),
+      new THREE.BoxGeometry(0.24, 0.16, 0.16),
       new THREE.MeshBasicMaterial({ color: 0x2979ff })
     );
-    this.policeLensB.position.set(9.52, 1.32, -42);
-    this.group.add(this.policeLensB);
+    this.policeLensB.position.set(0.18, 2.15, 0);
+    this.policeGroup.add(this.policeLensB);
 
     this.policeBeacon = new THREE.PointLight(0x2979ff, 2.5, 18);
-    this.policeBeacon.position.set(9.4, 1.8, -42);
-    this.group.add(this.policeBeacon);
+    this.policeBeacon.position.set(0, 2.5, 0);
+    this.policeGroup.add(this.policeBeacon);
   }
 
-  private buildRain() {
-    const count = 900;
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 60;
-      pos[i * 3 + 1] = Math.random() * 24;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+  triggerHit() {
+    if (!this.flashEl) return;
+    this.flashEl.style.opacity = "1";
+    setTimeout(() => {
+      if (this.flashEl) this.flashEl.style.opacity = "0";
+    }, 220);
+  }
+
+  update(dt: number, busPos: THREE.Vector3) {
+    this.time += dt;
+
+    // Anchor initial world positions ahead of the bus once
+    if (!this.initialized) {
+      this.crossZ = busPos.z + 36;
+      this.cowZ = busPos.z + 85;
+      this.policeZ = busPos.z + 140;
+      this.initialized = true;
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color: 0xcce6ff, size: 0.16, transparent: true, opacity: 0.72 });
-    this.rainPoints = new THREE.Points(geo, mat);
-    this.rainPoints.visible = false;
-    this.group.add(this.rainPoints);
-  }
 
-  private buildBloodParticles() {
-    const count = 48;
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      this.bloodVel.push(new THREE.Vector3());
+    // Recycle objects ahead ONLY after the bus passes them
+    if (this.crossZ < busPos.z - 25) {
+      this.crossZ = busPos.z + 110 + Math.random() * 60;
+      this.crossX = Math.random() > 0.5 ? -8 : 8;
+      this.crossDir = this.crossX < 0 ? 1 : -1;
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color: 0xd50000, size: 0.24, transparent: true, opacity: 0.92 });
-    this.bloodPoints = new THREE.Points(geo, mat);
-    this.bloodPoints.visible = false;
-    this.group.add(this.bloodPoints);
-  }
-
-  triggerHit(origin: THREE.Vector3) {
-    if (this.flashEl) {
-      this.flashEl.style.opacity = "1";
-      setTimeout(() => {
-        if (this.flashEl) this.flashEl.style.opacity = "0";
-      }, 220);
+    if (this.cowZ < busPos.z - 25) {
+      this.cowZ = busPos.z + 140 + Math.random() * 80;
     }
-    if (!this.bloodPoints) return;
-    const attr = this.bloodPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-    for (let i = 0; i < attr.count; i++) {
-      attr.setXYZ(i, origin.x, origin.y + 1.0, origin.z);
-      this.bloodVel[i].set(
-        (Math.random() - 0.5) * 8,
-        2.5 + Math.random() * 5,
-        (Math.random() - 0.5) * 8
-      );
+    if (this.policeZ < busPos.z - 25) {
+      this.policeZ = busPos.z + 180 + Math.random() * 90;
     }
-    attr.needsUpdate = true;
-    this.bloodPoints.visible = true;
-    this.bloodLife = 1.0;
-  }
 
-  triggerBoarding(busPos: THREE.Vector3) {
-    for (const pax of this.boardingPax) {
-      if (!pax.active) {
-        pax.active = true;
-        pax.progress = 0;
-        pax.mesh.visible = true;
-        pax.mesh.position.set(busPos.x + pax.startX, 0, busPos.z);
-      }
-    }
-  }
+    // 1. Pedestrian naturally crossing the fixed spot on the highway
+    const speed = 2.0;
+    this.crossX += this.crossDir * speed * dt;
+    if (this.crossX > 8.5) this.crossDir = -1;
+    else if (this.crossX < -8.5) this.crossDir = 1;
 
-  setRain(enabled: boolean) {
-    this.rainActive = enabled;
-    if (this.rainPoints) this.rainPoints.visible = enabled;
-  }
+    this.crosser.position.set(this.crossX, 0, this.crossZ);
+    this.crosser.rotation.y = this.crossDir > 0 ? Math.PI / 2 : -Math.PI / 2;
 
-  private animateLimbs(person: THREE.Group, swing: number) {
-    const legL = person.getObjectByName("legL");
-    const legR = person.getObjectByName("legR");
-    const armL = person.getObjectByName("armL");
-    const armR = person.getObjectByName("armR");
+    this.phase += dt * 7;
+    const swing = Math.sin(this.phase) * 0.55;
+    const legL = this.crosser.getObjectByName("legL");
+    const legR = this.crosser.getObjectByName("legR");
+    const armL = this.crosser.getObjectByName("armL");
+    const armR = this.crosser.getObjectByName("armR");
     if (legL) legL.rotation.x = swing;
     if (legR) legR.rotation.x = -swing;
     if (armL) armL.rotation.x = -swing * 0.8;
     if (armR) armR.rotation.x = swing * 0.8;
-  }
 
-  update(dt: number, busPos: THREE.Vector3, busSpeed: number) {
-    this.time += dt;
-    this.group.position.z = Math.floor(busPos.z / 200) * 200;
+    // 2. Cow calmly standing on the left shoulder at its fixed world spot
+    this.cow.position.set(-7.5, 0, this.cowZ);
+    this.cow.rotation.y = Math.sin(this.time * 0.4) * 0.25;
 
-    // 1. Animate pedestrians walking
-    for (const p of this.pedestrians) {
-      p.phase += dt * p.speed * 4;
-      p.mesh.position.z += p.dir * p.speed * dt;
-      if (Math.abs(p.mesh.position.z - p.baseZ) > 35) p.dir *= -1;
-      p.mesh.rotation.y = p.dir > 0 ? 0 : Math.PI;
-      this.animateLimbs(p.mesh, Math.sin(p.phase) * 0.55);
-    }
-
-    // 2. Animate boarding passengers walking toward bus door
-    for (const pax of this.boardingPax) {
-      if (!pax.active) continue;
-      pax.progress += dt * 0.65;
-      pax.mesh.position.z = busPos.z;
-      pax.mesh.position.x = THREE.MathUtils.lerp(busPos.x + pax.startX, busPos.x + 1.35, pax.progress);
-      pax.mesh.rotation.y = -Math.PI / 2;
-      this.animateLimbs(pax.mesh, Math.sin(this.time * 10) * 0.6);
-      if (pax.progress >= 1 || Math.abs(busSpeed) > 3) {
-        pax.active = false;
-        pax.mesh.visible = false;
-      }
-    }
-
-    // 3. Hawkers bobbing & waving
-    for (const h of this.hawkers) {
-      h.phase += dt * 3;
-      h.mesh.position.y = Math.abs(Math.sin(h.phase)) * 0.08;
-      this.animateLimbs(h.mesh, Math.sin(h.phase) * 0.25);
-    }
-
-    // 4. Police strobe flash
+    // 3. Police standing on the right shoulder at their fixed world spot
+    this.policeGroup.position.set(7.6, 0, this.policeZ);
     const redOn = Math.floor(this.time * 6) % 2 === 0;
     if (this.policeBeacon) this.policeBeacon.color.setHex(redOn ? 0xff1744 : 0x2979ff);
-    if (this.policeLensR) (this.policeLensR.material as THREE.MeshBasicMaterial).color.setHex(redOn ? 0xff1744 : 0x330000);
+    if (this.policeLensR) (this.policeLensR.material as THREE.MeshBasicMaterial).color.setHex(redOn ? 0xff1744 : 0x220000);
     if (this.policeLensB) (this.policeLensB.material as THREE.MeshBasicMaterial).color.setHex(redOn ? 0x001133 : 0x2979ff);
-
-    // 5. Rain loop around bus
-    if (this.rainPoints && this.rainActive) {
-      this.rainPoints.position.set(busPos.x, 0, busPos.z);
-      const attr = this.rainPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-      for (let i = 0; i < attr.count; i++) {
-        let y = attr.getY(i) - dt * 26;
-        if (y < 0) y = 24;
-        attr.setY(i, y);
-      }
-      attr.needsUpdate = true;
-    }
-
-    // 6. Blood / impact particles gravity
-    if (this.bloodPoints && this.bloodLife > 0) {
-      this.bloodLife -= dt * 1.4;
-      const attr = this.bloodPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-      for (let i = 0; i < attr.count; i++) {
-        const v = this.bloodVel[i];
-        v.y -= 9.8 * dt;
-        attr.setXYZ(i, attr.getX(i) + v.x * dt, Math.max(0.05, attr.getY(i) + v.y * dt), attr.getZ(i) + v.z * dt);
-      }
-      attr.needsUpdate = true;
-      (this.bloodPoints.material as THREE.PointsMaterial).opacity = Math.max(0, this.bloodLife);
-      if (this.bloodLife <= 0) this.bloodPoints.visible = false;
-    }
   }
 }

@@ -440,7 +440,7 @@ export class Simulation {
     const bus = this.bus;
     this.road.point(bus.s, bus.u, 0.045 + bus.bounce, this.model.root.position);
     this.model.root.rotation.copy(this.road.rotation(bus.s, bus.yaw, bus.pitch, bus.roll));
-    this.model.update(bus.speed, this.state === "drive" ? dt : 0, this.input.brake > 0, this.light, this.indicator, this.blink, this.controls.steering);
+    this.model.update(bus.speed, this.state === "drive" ? dt : 0, this.input.brake > 0, this.light, this.indicator, this.blink, -this.controls.steering);
 
     const l = bus.coach.length;
     const h = bus.coach.height;
@@ -451,7 +451,7 @@ export class Simulation {
       (window as any).__v4fx = this.fx;
     }
     if (this.fx) {
-      this.fx.update(dt, this.model.root.position, bus.speed);
+      this.fx.update(dt, this.model.root.position);
     }
     this.model.exterior.visible = !cockpit;
     this.model.cockpit.visible = cockpit;
@@ -547,7 +547,7 @@ export class Simulation {
         }
         // Pedestrian roadside hit detection (blood splash + heavy fine)
         const edgeDist = Math.abs(this.bus.u) - (this.road.profile(this.bus.s).rightEdge - 2.1);
-        if (edgeDist > 0 && Math.abs(this.bus.speed) > 4 && Math.abs(this.bus.s - this.lastPedS) > 120) {
+        if (false && edgeDist > 0 && Math.abs(this.bus.speed) > 4 && Math.abs(this.bus.s - this.lastPedS) > 120) {
           this.lastPedS = this.bus.s;
           this.flashBlood();
           this.sound.scream();
