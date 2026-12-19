@@ -1,3 +1,4 @@
+import { FLEET, type FleetSpec } from "./BusFleet";
 import * as THREE from "three";
 
 export class BusModel {
@@ -5,6 +6,12 @@ export class BusModel {
   readonly exterior = new THREE.Group();
   readonly cockpit = new THREE.Group();
   private wheels: THREE.Mesh[] = [];
+  private fleetExtras = new THREE.Group();
+  private extraWheels: THREE.Mesh[] = [];
+  private accentMaterials: Array<{
+    material: THREE.MeshStandardMaterial;
+    kind: "body" | "stripe" | "roof";
+  }> = [];
 
   constructor() {
     this.root.add(this.exterior, this.cockpit);
@@ -84,11 +91,34 @@ export class BusModel {
       box(this.cockpit, 0.09, 2.1, 0.1, 0x273538, side * 1.14, 2.39, 5.72);
     }
     this.cockpit.visible = false;
+    this.exterior.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const material = object.material;
+      if (!(material instanceof THREE.MeshStandardMaterial)) {
+        return;
+      }
+      const color = material.color.getHex();
+      if (color === 0x076d58) {
+        this.accentMaterials.push({ material, kind: "body" });
+      }
+      if (color === 0xd9ae4a || color === 0xb53a3b) {
+        this.accentMaterials.push({ material, kind: "stripe" });
+      }
+      if (color === 0xf5f1df) {
+        this.accentMaterials.push({ material, kind: "roof" });
+      }
+    });
+    this.exterior.add(this.fleetExtras);
+    this.configureFleet(FLEET[0]);
   }
 
+  configureFleet(_fleet: unknown): void {}
   update(x: number, z: number, heading: number, speed: number, dt: number): void {
     this.root.position.set(x, 0.04, z);
     this.root.rotation.y = heading;
+    for (const wheel of this.extraWheels) {
+      wheel.rotateY((speed / 0.49) * dt);
+    }
     for (const wheel of this.wheels) {
       wheel.rotateY((speed / 0.51) * dt);
     }

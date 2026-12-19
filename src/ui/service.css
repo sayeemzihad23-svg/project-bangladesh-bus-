@@ -1,0 +1,255 @@
+#menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#menu .brand {
+  padding-block: 12px;
+}
+#v3Menu {
+  width: min(570px, 82vw);
+  margin: 10px 0;
+}
+.v3Selectors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.v3Selectors label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.v3Selectors label > span {
+  color: #f1c76b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.v3Selectors select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid #50877a;
+  border-radius: 8px;
+  color: #f5f3e9;
+  background: #112d32;
+  font-family: inherit;
+  font-size: clamp(11px, 1.6vw, 15px);
+  touch-action: manipulation;
+}
+#v3FleetDetails {
+  color: #c5d9d3;
+  font-size: 11px;
+  margin: 6px 0;
+}
+#v3Service {
+  width: 100%;
+  background: #08775b;
+  border-color: #4bc39c;
+  color: #ffffff;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+#v3ServicePanel {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: 94px;
+  min-width: 165px;
+  max-width: 34vw;
+  z-index: 2;
+  background: #071b21e8;
+  border-left: 3px solid #f1c76b;
+  padding: 8px 11px;
+  border-radius: 9px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+#v3Cash {
+  color: #65e6a9;
+  font-size: 17px;
+  font-weight: 900;
+}
+#v3Passengers {
+  color: #f5f3e9;
+  font-weight: 800;
+  font-size: 12px;
+}
+#v3Next {
+  color: #f1c76b;
+  font-size: 11px;
+  font-weight: 700;
+}
+#v3Road {
+  font-size: 10px;
+  color: #b9d8d1;
+}
+#v3Door {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(clamp(100px, 33vh, 180px) + 27px);
+  min-width: 88px;
+  min-height: 46px;
+  background: #5e4931ed;
+  border: 1px solid #d9ae5a;
+  z-index: 4;
+  pointer-events: auto;
+}
+#v3Door.v3Ready {
+  background: #08775b;
+  border: 2px solid #61e3b2;
+  box-shadow: 0 0 13px #33c39155;
+}
+#v3Toast {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  max-width: 58vw;
+  text-align: center;
+  padding: 9px 15px;
+  border-radius: 9px;
+  color: #f1fff0;
+  background: #086047ee;
+  border: 1px solid #74d5a7;
+  font-size: clamp(11px, 1.7vw, 15px);
+  font-weight: 800;
+  pointer-events: none;
+}
+#v3Toast.v3Fine {
+  background: #982b29ed;
+  border-color: #ff9b86;
+  color: #fff0e7;
+}
+#v3Summary {
+  z-index: 16;
+  justify-content: center;
+  background: #06171de6;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.v3SummaryCard {
+  width: min(440px, 86vw);
+  background: #102c32;
+  border-top: 4px solid #f1c76b;
+  border-radius: 16px;
+  padding: 20px 25px;
+  text-align: center;
+  max-height: 94vh;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.v3Company {
+  color: #f1c76b;
+  font-size: 11px;
+  letter-spacing: 4px;
+}
+#v3ResultTitle {
+  margin: 10px 0;
+}
+#v3ResultRoute {
+  color: #b3d4ca;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+#v3ResultDetails {
+  margin-bottom: 15px;
+}
+#v3ResultDetails > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding-block: 7px;
+  border-bottom: 1px solid #ffffff19;
+  font-size: 14px;
+}
+#v3ResultDetails > div:nth-child(5) {
+  color: #62e7a6;
+  font-weight: 900;
+}
+#v3ResultDetails > div:nth-child(4) strong {
+  color: #ffa990;
+}
+#v3Summary button {
+  margin: 3px;
+}
+@media (max-height: 500px) {
+  #menu .brand {
+    margin-left: 5vw;
+  }
+  #menu .emblem {
+    display: none;
+  }
+  #menu h1 {
+    font-size: clamp(25px, 4.8vw, 45px);
+  }
+  #menu h2 {
+    font-size: clamp(15px, 2.4vw, 23px);
+  }
+  #menu p {
+    margin: 5px 0;
+    font-size: 11px;
+  }
+  #v3Menu {
+    margin: 6px 0;
+  }
+  #v3ServicePanel {
+    top: 86px;
+    line-height: 1.3;
+    padding: 6px 9px;
+  }
+  #v3Cash {
+    font-size: 14px;
+  }
+  .v3SummaryCard {
+    padding: 13px 19px;
+  }
+  #v3ResultDetails > div {
+    padding-block: 4px;
+    font-size: 12px;
+  }
+  #v3ResultTitle {
+    font-size: 23px;
+  }
+}
+@media (max-height: 380px) {
+  #menu {
+    align-items: flex-start;
+  }
+  #menu .brand {
+    padding-block: 7px;
+  }
+  #menu .eyebrow {
+    display: none;
+  }
+  #v3ServicePanel {
+    top: 76px;
+    min-width: 140px;
+    line-height: 1.18;
+  }
+  #v3Passengers {
+    font-size: 11px;
+  }
+  #v3Next {
+    font-size: 10px;
+  }
+  #v3Road {
+    font-size: 9px;
+  }
+  #v3Door {
+    min-height: 39px;
+    bottom: calc(clamp(100px, 33vh, 180px) + 22px);
+  }
+  #v3FleetDetails {
+    margin: 3px 0;
+  }
+  #v3Service {
+    min-height: 38px;
+  }
+  .v3Selectors select {
+    min-height: 36px;
+  }
+}

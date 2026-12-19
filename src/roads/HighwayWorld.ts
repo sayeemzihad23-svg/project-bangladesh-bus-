@@ -1,3 +1,4 @@
+import { roadProfile } from "./RoadProfile";
 import * as THREE from "three";
 import {
   roadPoint,
@@ -135,12 +136,14 @@ export class HighwayWorld {
       u1: number,
       u2: number,
       height: number,
-      color: number
+      color: number,
+      endU1 = u1,
+      endU2 = u2
     ) => {
       const a = roadPoint(s1, u1, height);
-      const b = roadPoint(s2, u1, height);
+      const b = roadPoint(s2, endU1, height);
       const c = roadPoint(s1, u2, height);
-      const d = roadPoint(s2, u2, height);
+      const d = roadPoint(s2, endU2, height);
       const shade = new THREE.Color(color);
       for (const point of [a, b, c, b, d, c]) {
         positions.push(point.x, point.y, point.z);
@@ -150,55 +153,110 @@ export class HighwayWorld {
 
     for (let s = start; s < end; s += 2.5) {
       const next = s + 2.5;
-      strip(s, next, -9.35, 9.35, 0, 0x44494b);
-      const bridge = isBridge(s + 1);
+      const p = roadProfile(s);
+      const q = roadProfile(next);
+      const middle = roadProfile(s + 1.25);
+      const bridge = isBridge(s + 1.25);
+
+      strip(
+        s,
+        next,
+        -p.carriagewayWidth,
+        p.asphaltEdge,
+        0,
+        p.lanes === 2 ? 0x505251 : 0x44494b,
+        -q.carriagewayWidth,
+        q.asphaltEdge
+      );
 
       for (const dir of [-1, 1]) {
-        const u = dir;
-        strip(s, next, 8.56 * u, 8.72 * u, 0.025, 0xf6f3d8);
-        strip(s, next, 0.52 * u, 0.67 * u, 0.025, 0xe4ba50);
-        if (Math.floor(s / 5) % 2 === 0) {
-          strip(s, next, 4.45 * u, 4.59 * u, 0.026, 0xf5f2e3);
-        }
+        const edgeA = dir > 0 ? p.asphaltEdge : p.carriagewayWidth;
+        const edgeB = dir > 0 ? q.asphaltEdge : q.carriagewayWidth;
+
         strip(
           s,
           next,
-          9.35 * u,
-          11.2 * u,
-          0.025,
-          bridge ? 0xa5a6a2 : 0xb3a894
+          (edgeA - 0.35) * dir,
+          (edgeA - 0.2) * dir,
+          0.026,
+          0xf6f3dc,
+          (edgeB - 0.35) * dir,
+          (edgeB - 0.2) * dir
         );
-        if (!bridge) {
+
+        if (middle.divider) {
+          strip(s, next, 0.53 * dir, 0.68 * dir, 0.027, 0xe6bd58);
+        }
+
+        if (Math.floor(s / 5) % 2 === 0) {
+          for (const laneLine of [4.45, 8.55, 12.65]) {
+            if (Math.min(p.carriagewayWidth, q.carriagewayWidth) > laneLine + 1.35) {
+              strip(
+                s,
+                next,
+                laneLine * dir,
+                (laneLine + 0.14) * dir,
+                0.03,
+                0xf3f2e3
+              );
+            }
+          }
+        }
+
+        const shoulderA = edgeA + p.shoulderWidth;
+        const shoulderB = edgeB + q.shoulderWidth;
+        strip(
+          s,
+          next,
+          edgeA * dir,
+          shoulderA * dir,
+          -0.015,
+          p.lanes === 2 ? 0xa99469 : 0xb4ab99,
+          edgeB * dir,
+          shoulderB * dir
+        );
+
+        if (bridge) {
+          strip(s, next, shoulderA * dir, 125 * dir, -5.2, 0x548e9b, shoulderB * dir, 125 * dir);
+        } else {
           strip(
             s,
             next,
-            11.2 * u,
-            115 * u,
+            shoulderA * dir,
+            115 * dir,
             -0.18,
-            index % 3 === 0 ? 0x82a950 : 0x729943
+            index % 3 === 0 ? 0x82a950 : 0x729943,
+            shoulderB * dir,
+            115 * dir
           );
-        } else {
-          strip(s, next, 11.2 * u, 125 * u, -5.2, 0x548e9b);
         }
       }
 
-      box(
-        s + 1.25,
-        0,
-        0.35,
-        0.75,
-        0.7,
-        2.56,
-        Math.floor(s / 5) % 2 ? 0xe6e2ce : 0x383c3c
-      );
+      if (middle.divider) {
+        box(
+          s + 1.25,
+          0,
+          0.35,
+          0.75,
+          0.7,
+          2.56,
+          Math.floor(s / 5) % 2 ? 0xe6e2ce : 0x383c3c
+        );
+      } else if (Math.floor(s / 5) % 2 === 0) {
+        strip(s, next, -0.075, 0.075, 0.035, 0xf2d55e);
+      }
     }
 
     for (let s = start; s < end; s += 5) {
+      const profile = roadProfile(s + 2.5);
+      if (!profile.guardrail) continue;
       for (const side of [-1, 1]) {
-        box(s + 2.5, side * 9.32, 0.8, 0.17, 0.16, 5.18, 0xb9c1c0);
-        box(s + 2.5, side * 9.32, 0.48, 0.15, 0.92, 0.16, 0x788584);
+        const edge =
+          side > 0 ? profile.physicalEdge + 0.15 : profile.carriagewayWidth + 0.15;
+        box(s + 2.5, side * edge, 0.8, 0.17, 0.16, 5.2, 0xb9c1c0);
+        box(s + 2.5, side * edge, 0.48, 0.15, 0.92, 0.16, 0x788584);
         if (isBridge(s)) {
-          box(s + 2.5, side * 9.32, 1.12, 0.13, 0.12, 5.18, 0xd5d9da);
+          box(s + 2.5, side * edge, 1.12, 0.13, 0.12, 5.2, 0xd5d9da);
         }
       }
     }
@@ -207,8 +265,12 @@ export class HighwayWorld {
       for (const dir of [1, -1]) {
         const line = stopLine(signal, dir);
         if (line >= start && line < end) {
-          strip(line - 0.3, line + 0.3, 0.7 * dir, 8.65 * dir, 0.042, 0xffffff);
-          for (let i = 0; i < 8; i++) {
+          strip(line - 0.3, line + 0.3, 0.7 * dir, (roadProfile(line).carriagewayWidth - 0.45) * dir, 0.042, 0xffffff);
+          const crossings = Math.max(
+              3,
+              Math.floor(roadProfile(signal).carriagewayWidth - 1)
+            );
+            for (let i = 0; i < crossings; i++) {
             strip(
               signal - 1.3,
               signal + 1.3,
@@ -226,7 +288,8 @@ export class HighwayWorld {
       const s = start + random() * 100;
       if (isBridge(s)) continue;
       const side = random() > 0.5 ? 1 : -1;
-      const u = side * (15 + random() * 40);
+      const profile = roadProfile(s);
+      const u = side * (profile.asphaltEdge + profile.shoulderWidth + 8 + random() * 40);
       const size = 0.7 + random() * 1.25;
       box(s, u, 2.3 * size, 0.44 * size, 4.8 * size, 0.44 * size, 0x624d31, false);
       instance(
@@ -245,10 +308,10 @@ export class HighwayWorld {
     for (let i = 0; i < 4; i++) {
       const s = start + 12.5 + i * 25;
       if (isBridge(s)) continue;
-      box(s, 13.2, 4.8, 0.24, 9.6, 0.24, 0x898d82, false);
-      box(s, 13.2, 8.9, 2.65, 0.17, 0.22, 0x4a514b, false);
+      box(s, roadProfile(s).asphaltEdge + 6.1, 4.8, 0.24, 9.6, 0.24, 0x898d82, false);
+      box(s, roadProfile(s).asphaltEdge + 6.1, 8.9, 2.65, 0.17, 0.22, 0x4a514b, false);
       for (const offset of [-0.93, 0.93]) {
-        box(s, 13.2 + offset, 9.12, 0.15, 0.34, 0.16, 0xe3e8e3, false);
+        box(s, roadProfile(s).asphaltEdge + 6.1 + offset, 9.12, 0.15, 0.34, 0.16, 0xe3e8e3, false);
       }
     }
 
@@ -256,7 +319,7 @@ export class HighwayWorld {
       const s = start + 12 + i * 23;
       if (isBridge(s)) continue;
       for (const side of [-1, 1]) {
-        const u = side * (39 + random() * 28);
+        const u = side * (roadProfile(s).asphaltEdge + 29 + random() * 28);
         box(
           s,
           u,
@@ -274,7 +337,8 @@ export class HighwayWorld {
         const s = start + 9 + i * 17;
         if (isBridge(s)) continue;
         const side = index % 2 ? 1 : -1;
-        const u = side * (18.5 + random() * 4);
+        if (roadProfile(s).terminal) continue;
+        const u = side * (roadProfile(s).asphaltEdge + 11 + random() * 4);
         const walls = [0xd6bc8f, 0x89a89a, 0xc8bcaf, 0xbfa383];
         box(
           s,
@@ -303,8 +367,8 @@ export class HighwayWorld {
 
     if (index >= 0) {
       const ms = start + 6;
-      box(ms, 11.85, 0.62, 0.7, 1.24, 0.36, 0xf3f2da, false);
-      box(ms, 11.85, 1.25, 0.71, 0.33, 0.37, 0x126745, false);
+      box(ms, roadProfile(ms).asphaltEdge + 2.75, 0.62, 0.7, 1.24, 0.36, 0xf3f2da, false);
+      box(ms, roadProfile(ms).asphaltEdge + 2.75, 1.25, 0.71, 0.33, 0.37, 0x126745, false);
       this.addSign(
         group,
         ms,
@@ -320,7 +384,7 @@ export class HighwayWorld {
 
     if (index >= 0 && index % 3 === 0) {
       const s = start + 48;
-      box(s, 11.9, 3.4, 0.19, 6.8, 0.19, 0x82918b, false);
+      box(s, roadProfile(s).asphaltEdge + 3.6, 3.4, 0.19, 6.8, 0.19, 0x82918b, false);
       this.addSign(
         group,
         s,

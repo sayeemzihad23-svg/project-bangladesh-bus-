@@ -1,3 +1,4 @@
+import { roadProfile } from "./RoadProfile";
 import * as THREE from "three";
 import { roadPoint, roadYaw } from "./HighwayMath";
 
@@ -33,7 +34,11 @@ export class TrafficSignals {
 
     SIGNALS.forEach((s, index) => {
       for (const dir of [1, -1]) {
-        for (const laneSide of [0.65, 9.5]) {
+        const profile = roadProfile(s);
+        const positions = profile.divider
+          ? [0.65, profile.carriagewayWidth + 0.65]
+          : [profile.carriagewayWidth + 0.65];
+        for (const laneSide of positions) {
           const group = new THREE.Group();
           group.position.copy(roadPoint(s, laneSide * dir));
           group.rotation.y = roadYaw(s) + (dir < 0 ? Math.PI : 0);

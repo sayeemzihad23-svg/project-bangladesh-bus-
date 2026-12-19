@@ -1,3 +1,8 @@
+import { ServiceHUD } from "../ui/ServiceHUD";
+import { EconomyManager } from "../economy/EconomyManager";
+import { STOPS } from "../routing/BangladeshRoutes";
+import { roadProfile } from "../roads/RoadProfile";
+import { TerminalWorld } from "../roads/TerminalWorld";
 import { Renderer } from "../rendering/Renderer";
 import { BusModel } from "../vehicles/BusModel";
 import { HighwayDynamics } from "../vehicles/HighwayDynamics";
@@ -27,6 +32,12 @@ export class Game {
   private audio = new AudioEngine();
   private ui = new Interface();
   private highwayHUD = new HighwayHUD();
+  private serviceHUD = new ServiceHUD();
+  private economy = new EconomyManager();
+  private terminalWorld = new TerminalWorld(this.renderer.scene);
+  private serviceActive = false;
+  private serviceCash = 25000;
+  private finalArrivalTimer = 0;
   private camera = new HighwayCamera(this.renderer.camera, this.model);
 
   private controls = new TouchControls(
@@ -64,8 +75,41 @@ export class Game {
     this.traffic.reset(false);
     this.traffic.render(this.physics.s);
 
+    this.serviceCash = this.loadServiceCash();
     element("start").onclick = () => {
-      this.begin("drive");
+      this.begin("drive", false);
+    };
+    this.serviceHUD.serviceButton.onclick = () => {
+      this.begin("drive", true);
+    };
+    this.serviceHUD.doorButton.onclick = () => {
+      if (!this.serviceActive || this.state !== "drive") {
+        return;
+      }
+      const bus = this.physics;
+      if (this.economy.doorsOpen) return;
+      const result = this.economy.serve(bus.s, bus.u, bus.speed);
+      if (!result) {
+        this.highwayHUD.warning(
+          "STOP INSIDE THE MARKED BAY",
+          "চিহ্নিত বাস স্টপে থামুন",
+          1.8
+        );
+        return;
+      }
+      bus.speed = 0;
+      this.controls.clear();
+      this.saveServiceCash();
+      this.serviceHUD.update(0, this.economy, bus);
+      if (result.completed) {
+        this.finalArrivalTimer = 2.8;
+      }
+    };
+    this.serviceHUD.repeatButton.onclick = () => {
+      this.begin("drive", true);
+    };
+    this.serviceHUD.exitButton.onclick = () => {
+      this.returnToMenu();
     };
     this.highwayHUD.raceButton.onclick = () => {
       this.begin("race");
@@ -86,7 +130,7 @@ export class Game {
       this.camera.next();
     };
     element("reset").onclick = () => {
-      this.begin(this.mode);
+      this.begin(this.mode, this.serviceActive);
     };
     this.highwayHUD.repairButton.onclick = () => {
       this.begin(this.mode);
@@ -114,24 +158,80 @@ export class Game {
     requestAnimationFrame(this.frame);
   }
 
-  private begin(mode: GameMode): void {
+  private loadServiceCash(): number {
+    try {
+      const saved = localStorage.getItem("shapla.v3.cash");
+      if (saved !== null) {
+        const value = Number(saved);
+        if (Number.isSafeInteger(value)) {
+          return value;
+        }
+      }
+    } catch {
+      // Continue with in-memory balance.
+    }
+    return 25000;
+  }
+
+  private saveServiceCash(): void {
+    this.serviceCash = this.economy.cash;
+    try {
+      localStorage.setItem("shapla.v3.cash", String(this.serviceCash));
+    } catch {
+      // Storage may be unavailable.
+    }
+  }
+
+  private begin(mode: GameMode, service = false): void {
+    this.serviceActive = service;
+    this.finalArrivalTimer = 0;
+    const selectedFleet = this.serviceHUD.fleet;
+    this.physics.configureFleet(selectedFleet);
+    this.model.configureFleet(selectedFleet);
+    this.camera.configureFleet(selectedFleet);
+    this.serviceHUD.setService(service);
     this.mode = mode;
     this.audio.start();
     this.physics.reset();
-    this.physics.fuel = 240;
+    this.physics.fuel = this.physics.fleet.fuelCapacity;
+    if (service) {
+      const route = this.serviceHUD.route;
+      const origin = STOPS[route.start];
+      this.physics.s = origin.s;
+      this.physics.previousS = origin.s;
+      this.physics.u = origin.bayU;
+      this.economy.begin(route, this.physics.fleet.capacity, this.serviceCash);
+    }
     this.controls.clear();
     this.camera.reset();
     this.race.reset(mode);
     this.signals.reset();
     this.collisions.reset();
     this.traffic.reset(mode === "race");
+    if (service) {
+      this.traffic.clearSpawnArea(
+        this.physics.s,
+        this.physics.u,
+        this.physics.fleet.length
+      );
+    }
     this.world.update(this.physics.s);
+    this.terminalWorld.update(this.physics.s);
     this.traffic.render(this.physics.s);
     this.highwayHUD.reset();
     this.aiTimer = 0;
     this.uiTimer = 0;
     this.setState("drive");
 
+    if (service) {
+      this.serviceHUD.update(0, this.economy, this.physics);
+      this.highwayHUD.warning(
+        "OPEN THE DOOR TO BOARD PASSENGERS",
+        "যাত্রী তুলতে দরজা খুলুন",
+        2.8,
+        true
+      );
+    }
     if (mode === "race") {
       this.physics.select("D");
       this.highwayHUD.warning(
@@ -149,6 +249,8 @@ export class Game {
   }
 
   private returnToMenu(): void {
+    this.serviceActive = false;
+    this.serviceHUD.setService(false);
     this.physics.reset();
     this.camera.reset();
     this.highwayHUD.reset();
@@ -179,7 +281,14 @@ export class Game {
   private fixedUpdate(dt: number): void {
     const bus = this.physics;
     this.signals.update(dt);
-    bus.highwayStep(dt, this.controls.input);
+    const doorsLocked = this.serviceActive && this.economy.doorsOpen;
+    if (doorsLocked) {
+      bus.speed = 0;
+      bus.highwayStep(dt, { throttle: 0, brake: 1, steering: 0 });
+      bus.speed = 0;
+    } else {
+      bus.highwayStep(dt, this.controls.input);
+    }
 
     this.aiTimer += dt;
     while (this.aiTimer >= this.aiStep) {
@@ -193,6 +302,10 @@ export class Game {
       this.traffic.nearby(bus.s, 22)
     );
     if (collision) {
+      if (this.serviceActive && collision.energy >= 1.2) {
+        this.economy.fine("collision", collision.energy);
+        this.saveServiceCash();
+      }
       this.camera.impact(collision.energy);
       this.race.collision();
       this.highwayHUD.warning(
@@ -206,8 +319,12 @@ export class Game {
       );
     }
 
-    if (this.signals.crossedRed(bus.previousS + 6, bus.s + 6)) {
+    if (this.signals.crossedRed(bus.previousS + bus.fleet.length / 2, bus.s + bus.fleet.length / 2)) {
       this.race.redLight();
+      if (this.serviceActive) {
+        this.economy.fine("signal");
+        this.saveServiceCash();
+      }
       this.highwayHUD.warning(
         "RED LIGHT VIOLATION!",
         "লাল সংকেত অমান্য করেছেন!",
@@ -215,6 +332,32 @@ export class Game {
       );
     }
 
+    if (this.serviceActive) {
+      const profile = roadProfile(bus.s);
+      const cashBefore = this.economy.cash;
+      this.economy.tick(
+        dt,
+        bus.s,
+        bus.speed * 3.6,
+        profile.speedLimit,
+        profile.terminal || profile.lanes === 2
+      );
+      if (this.economy.cash !== cashBefore) {
+        this.saveServiceCash();
+      }
+      if (this.economy.completed) {
+        this.finalArrivalTimer -= dt;
+      }
+      if (
+        bus.health <= 0 ||
+        (this.economy.completed && this.finalArrivalTimer <= 0)
+      ) {
+        this.saveServiceCash();
+        this.setState("finished");
+        this.serviceHUD.summary(this.economy, bus.health <= 0);
+      }
+      return;
+    }
     const reward = this.race.update(dt, bus, this.traffic.vehicles);
     if (reward > 0 && !collision) {
       this.highwayHUD.warning(
@@ -282,6 +425,7 @@ export class Game {
       }
 
       this.world.update(this.physics.s);
+      this.terminalWorld.update(this.physics.s);
       this.traffic.render(this.physics.s);
       this.audio.update(
         this.physics.rpm,
@@ -297,6 +441,15 @@ export class Game {
           this.race,
           this.signals
         );
+        if (this.serviceActive) {
+          this.serviceHUD.update(this.uiTimer, this.economy, this.physics);
+          if (this.economy.doorsOpen) {
+            element("roadStatus").textContent =
+              document.documentElement.lang === "bn"
+                ? "দরজা খোলা • যাত্রী উঠছে"
+                : "DOORS OPEN • BOARDING";
+          }
+        }
         this.uiTimer = 0;
       }
 

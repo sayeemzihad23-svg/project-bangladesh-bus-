@@ -1,0 +1,257 @@
+:root { --v4-gold: #efc36b; --v4-green: #087858; --v4-panel: #081c22eb; }
+#menu { background: rgba(3, 16, 22, .48); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+.v4menu { width: min(590px, 77vw); margin-left: 5vw; padding: 20px 24px; background: rgba(5, 24, 29, .89); border-left: 4px solid var(--v4-gold); border-radius: 0 16px 16px 0; }
+.v4studio { color: var(--v4-gold); font-size: 11px; font-weight: 800; letter-spacing: 3px; }
+.v4menu h1 { font-size: clamp(30px, 5.4vw, 60px); font-weight: 900; margin-top: 13px; }
+.v4menu h2 { font-size: clamp(13px, 2.1vw, 23px); margin-bottom: 15px; color: #e9eee9; }
+.v4choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.v4choices label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.v4choices span { font-weight: 800; font-size: 11px; color: var(--v4-gold); }
+.v4choices select { width: 100%; min-width: 0; height: 43px; border: 1px solid #477468; border-radius: 8px; padding: 7px; background: #122f34; color: #f4f4ea; font-size: clamp(11px, 1.6vw, 15px); font-family: inherit; touch-action: manipulation; }
+#v4spec { color: #b3d2ca; font-size: 12px; margin: 10px 0; }
+.v4modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.v4modes button { font-size: clamp(11px, 1.4vw, 14px); padding-inline: 14px; }
+#v4service { flex: 1 1 100%; font-weight: 900; letter-spacing: .5px; }
+#v4drive { flex: 1; }
+#v4race { background: #a23535; border-color: #d96a5b; flex: 1; }
+#v4language { background: #19383e; }
+#v4info { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 93px; width: max-content; max-width: 32vw; padding: 7px 12px; border-radius: 8px; border-left: 3px solid var(--v4-gold); background: var(--v4-panel); font-size: 11px; line-height: 1.48; font-variant-numeric: tabular-nums; }
+#v4money { color: #68e7ae; font-size: 17px; }
+#v4next { color: var(--v4-gold); font-weight: 700; }
+#v4health { color: #d6e6df; }
+#v4extras { position: absolute; display: flex; gap: 4px; right: max(12px, env(safe-area-inset-right)); top: 64px; }
+#v4extras button { min-width: 42px; min-height: 40px; font-size: 12px; padding: 6px 8px; background: #10272edc; pointer-events: auto; }
+#v4extras .lit { background: #c28c2d; color: #071b1b; border-color: #f8d785; }
+#v4door { position: absolute; right: max(17px, env(safe-area-inset-right)); bottom: calc(clamp(100px, 33vh, 180px) + 26px); min-width: 92px; background: #79532e; border-color: #d6ae6c; pointer-events: auto; }
+#v4door.ready { background: #077c55; border: 2px solid #61e8af; }
+#v4toast { position: absolute; left: 50%; top: 37%; transform: translate(-50%, -50%); max-width: 55vw; background: #952f2ceb; color: #fff2e6; padding: 9px 15px; border-radius: 8px; font-size: clamp(11px, 1.7vw, 15px); line-height: 1.35; font-weight: 800; text-align: center; pointer-events: none; }
+#v4toast.good { background: #087653ed; border: 1px solid #75cda2; }
+#v4result { justify-content: center; background: #05161ce0; z-index: 15; }
+.v4card { width: min(440px, 88vw); max-height: 92vh; overflow-y: auto; touch-action: pan-y; background: #102c32; border-top: 4px solid var(--v4-gold); border-radius: 14px; text-align: center; padding: 20px 25px; }
+.v4card h2 { margin: 14px 0; }
+#v4resultRows { margin-bottom: 15px; }
+#v4resultRows > div { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid #ffffff20; padding: 7px 0; font-size: 14px; }
+#v4resultRows strong { color: #7de3af; }
+#v4resultRows > div:nth-child(4) strong { color: #ff9d87; }
+@media (max-height: 450px) {
+  .v4menu { padding: 13px 17px; }
+  .v4menu h1 { margin-top: 7px; font-size: 34px; }
+  .v4menu h2 { margin-bottom: 8px; }
+  .v4choices select { height: 37px; }
+  .v4modes button { min-height: 39px; }
+  #v4spec { margin: 6px 0; }
+  #v4info { top: 84px; line-height: 1.28; font-size: 10px; padding: 5px 8px; }
+  #v4money { font-size: 14px; }
+  #v4extras { top: 58px; }
+  #v4extras button { min-width: 37px; min-height: 36px; font-size: 10px; }
+  #v4door { min-height: 40px; }
+  .v4card { padding: 12px 18px; }
+  #v4resultRows > div { padding: 4px 0; font-size: 12px; }
+}
+@media (max-height: 350px) {
+  #menu { align-items: flex-start; }
+  .v4menu { margin-block: 6px; }
+  .v4studio { font-size: 9px; }
+  #v4info { top: 76px; line-height: 1.17; font-size: 9px; }
+  #v4extras { top: 56px; }
+  #v4toast { top: 48%; }
+}
+@media (max-width: 700px) {
+  #roadStatus { top: 103px; font-size: 10px; }
+  .v4menu { width: 88vw; }
+  #v4extras button { min-width: 34px; padding: 5px; }
+  #v4info { max-width: 30vw; }
+}
+
+#v4fuel { position: absolute; right: max(17px, env(safe-area-inset-right)); bottom: calc(clamp(100px, 33vh, 180px) + 78px); min-width: 108px; background: #c27816; color: #fff; border: 2px solid #ffd570; border-radius: 8px; padding: 8px 12px; font-weight: 900; pointer-events: auto; }
+
+#v4dial {
+  position: absolute;
+  left: 50%;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: clamp(118px, 19vw, 168px);
+  height: clamp(118px, 19vw, 168px);
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}
+.v4gauge {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#zihadLogo {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #062129e8, #0f3d32e8);
+  border: 1.5px solid #efc36b;
+  color: #f6e7c1;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font: 900 11px/1 system-ui, sans-serif;
+  letter-spacing: 0.9px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+#zihadLogo span.zdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #46e39c;
+  box-shadow: 0 0 8px #46e39c;
+}
+#v4licenseBtn {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  top: max(64px, env(safe-area-inset-top));
+  background: #0d2b31e0;
+  border: 1.5px solid #63b3ed;
+  color: #e6f4ff;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font: 800 11px/1 system-ui, sans-serif;
+  letter-spacing: 0.6px;
+  pointer-events: auto;
+  z-index: 12;
+}
+#v4licenseModal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 10, 14, 0.72);
+  z-index: 60;
+  padding: 16px;
+}
+#v4licenseModal[hidden] { display: none; }
+.dl-card {
+  width: min(360px, 94vw);
+  background: linear-gradient(145deg, #0b2e26, #06181f);
+  border: 2px solid #efc36b;
+  border-radius: 14px;
+  padding: 18px;
+  color: #f4f7f5;
+  font-family: system-ui, sans-serif;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+}
+.dl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #2b544e;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.dl-head strong { color: #efc36b; font-size: 13px; letter-spacing: 1px; }
+.dl-row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 13px; }
+.dl-row span:first-child { color: #9bc2b8; }
+.dl-close {
+  margin-top: 14px;
+  width: 100%;
+  padding: 9px;
+  border: none;
+  border-radius: 8px;
+  background: #0f766e;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+#v4bloodFlash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle, rgba(220,20,20,0.18) 25%, rgba(160,0,0,0.68) 100%);
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+#v4horn { position: absolute; right: max(17px, env(safe-area-inset-right)); bottom: calc(clamp(100px, 33vh, 180px) + 124px); min-width: 96px; background: #1d4ed8; color: #fff; border: 1.5px solid #93c5fd; border-radius: 8px; padding: 7px 11px; font-weight: 800; pointer-events: auto; z-index: 12; }
+#v4reportBtn { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(98px, env(safe-area-inset-top)); background: #0d2b31e0; border: 1.5px solid #46e39c; color: #e6fffa; border-radius: 7px; padding: 6px 10px; font: 800 11px/1 system-ui, sans-serif; letter-spacing: 0.6px; pointer-events: auto; z-index: 12; }
+#v4reportModal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(2,10,14,0.72); z-index: 60; padding: 16px; }
+#v4reportModal[hidden] { display: none; }
+
+/* === CLEAN UI OVERLAP & DOOR FIX === */
+#zihadLogo {
+  position: fixed !important;
+  top: max(10px, env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 90 !important;
+  padding: 6px 16px !important;
+  font-size: 12px !important;
+  letter-spacing: 1.4px !important;
+  background: linear-gradient(135deg, #062129f2, #0f3d32f2) !important;
+  border: 1.5px solid #efc36b !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.6) !important;
+}
+
+/* Push LICENSE & REPORT cleanly below top-left speedometer/fuel readout */
+#v4licenseBtn {
+  position: fixed !important;
+  left: max(14px, env(safe-area-inset-left)) !important;
+  top: 108px !important;
+  z-index: 30 !important;
+}
+#v4reportBtn {
+  position: fixed !important;
+  left: max(14px, env(safe-area-inset-left)) !important;
+  top: 142px !important;
+  z-index: 30 !important;
+}
+
+/* Always show DOOR button clearly above the pedals on the right */
+#v4door {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: fixed !important;
+  right: max(18px, env(safe-area-inset-right)) !important;
+  bottom: 220px !important;
+  min-width: 112px !important;
+  padding: 10px 14px !important;
+  background: #0f766e !important;
+  color: #ffffff !important;
+  border: 2px solid #5eead4 !important;
+  border-radius: 10px !important;
+  font-weight: 900 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.6px !important;
+  z-index: 35 !important;
+  pointer-events: auto !important;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.45) !important;
+}
+#v4door[hidden] {
+  display: inline-flex !important;
+  opacity: 0.9 !important;
+}
+
+/* Clean position for REFUEL and HORN above DOOR (no overlap) */
+#v4fuel {
+  position: fixed !important;
+  right: max(18px, env(safe-area-inset-right)) !important;
+  bottom: 274px !important;
+  z-index: 35 !important;
+}
+#v4horn {
+  position: fixed !important;
+  right: max(18px, env(safe-area-inset-right)) !important;
+  bottom: 168px !important;
+  z-index: 35 !important;
+}
+
+/* Slightly lift the bottom analog dial so P/R/N/D buttons sit cleanly below it */
+#v4dial {
+  bottom: 48px !important;
+  width: clamp(104px, 16vw, 146px) !important;
+  height: clamp(104px, 16vw, 146px) !important;
+}

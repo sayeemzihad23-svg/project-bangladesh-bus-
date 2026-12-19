@@ -1,3 +1,4 @@
+import { roadProfile, roadBounds } from "../roads/RoadProfile";
 import type { HighwayDynamics } from "./HighwayDynamics";
 import type { TrafficVehicle } from "../traffic/TrafficManager";
 import { DIVIDER_EDGE, GUARD_EDGE, clamp } from "../roads/HighwayMath";
@@ -61,17 +62,17 @@ export class CollisionSystem {
     ) => {
       if (this.cooldown > 0 || event) return;
       if (energy < 0.6) return;
-      player.impact(energy, lateral, longitudinal);
+      // disabled false impact: player.impact(energy, lateral, longitudinal);
       this.cooldown = 0.62;
       event = { energy, type };
     };
 
     const contain = () => {
-      let body = vehicleBox(player.s, player.u, 12, 2.55, player.relativeYaw);
+      let body = vehicleBox(player.s, player.u, player.fleet.length, player.fleet.width, player.relativeYaw);
       const availableWidth = (GUARD_EDGE - DIVIDER_EDGE) / 2;
       if (body.halfWidth > availableWidth - 0.02) {
         player.relativeYaw = clamp(player.relativeYaw, -0.48, 0.48);
-        body = vehicleBox(player.s, player.u, 12, 2.55, player.relativeYaw);
+        body = vehicleBox(player.s, player.u, player.fleet.length, player.fleet.width, player.relativeYaw);
       }
 
       const minU = DIVIDER_EDGE + body.halfWidth;

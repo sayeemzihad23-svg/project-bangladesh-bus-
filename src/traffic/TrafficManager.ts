@@ -1,3 +1,5 @@
+import { roadProfile, trafficLaneOffset } from "../roads/RoadProfile";
+import { STOPS } from "../routing/BangladeshRoutes";
 import * as THREE from "three";
 import { SPECS, createTrafficModel, type TrafficKind } from "./TrafficModels";
 import {
@@ -118,7 +120,17 @@ export class TrafficManager {
             else if (r < 0.82) kind = "truck";
             else kind = "bus";
           }
-          this.spawn(kind, s, lane, direction);
+          const extendedLane =
+            roadProfile(s).lanes === 8 && lane === OUTER_LANE && this.random() < 0.5
+              ? this.random() < 0.5
+                ? 10.7
+                : 14.8
+              : lane;
+          const allowed = roadProfile(s).lanes !== 2 || lane === INNER_LANE;
+          const nearTerminal = STOPS.some(stop => Math.abs(stop.s - s) < 23);
+          if (allowed && !nearTerminal) {
+            this.spawn(kind, s, extendedLane, direction);
+          }
           s += 34 + this.random() * 45;
         }
       }
@@ -160,6 +172,17 @@ export class TrafficManager {
     vehicle.mesh = undefined;
   }
 
+  clearSpawnArea(s: number, u: number, playerLength: number): void {
+    this.vehicles = this.vehicles.filter(vehicle => {
+      const overlaps =
+        !vehicle.rival &&
+        Math.abs(vehicle.s - s) < (vehicle.length + playerLength) / 2 + 4 &&
+        Math.abs(vehicle.u - u) < vehicle.width / 2 + 2;
+      if (overlaps) this.release(vehicle);
+      return !overlaps;
+    });
+  }
+
   get rivals(): TrafficVehicle[] {
     return this.vehicles.filter((vehicle) => vehicle.rival);
   }
@@ -175,8 +198,8 @@ export class TrafficManager {
       id: -1,
       s: player.s,
       u: player.u,
-      length: 12,
-      width: 2.55,
+      length: player.fleet.length,
+      width: player.fleet.width,
       speed: Math.max(0, player.speed),
     };
 
@@ -209,6 +232,13 @@ export class TrafficManager {
       vehicle.crashed = Math.max(0, vehicle.crashed - dt);
 
       const direction = vehicle.direction;
+      const profile = roadProfile(vehicle.s);
+      const aheadProfile = roadProfile(vehicle.s + direction * 42);
+      if (profile.lanes === 2 || aheadProfile.lanes === 2) {
+        vehicle.targetLane = INNER_LANE;
+      } else if (vehicle.targetLane > OUTER_LANE && aheadProfile.lanes !== 8) {
+        vehicle.targetLane = OUTER_LANE;
+      }
       const neighbours = findNearby(vehicle.s);
       let gap = Infinity;
       let frontSpeed = vehicle.cruise;
@@ -231,14 +261,14 @@ export class TrafficManager {
 
       scanLane(vehicle.u);
       if (vehicle.lane !== vehicle.targetLane) {
-        scanLane(vehicle.targetLane * direction);
+        scanLane(trafficLaneOffset(vehicle.s, vehicle.targetLane) * direction);
       }
 
-      const mayOvertake =
+      const mayOvertake = profile.lanes !== 2 && (
         vehicle.rival ||
         vehicle.kind === "car" ||
         vehicle.kind === "bus" ||
-        vehicle.kind === "cng";
+        vehicle.kind === "cng");
 
       if (
         mayOvertake &&
@@ -277,6 +307,11 @@ export class TrafficManager {
         target = Math.min(target, 12.5);
       }
 
+      if (profile.terminal) {
+        target = Math.min(target, 8.15);
+      } else if (profile.lanes === 2) {
+        target = Math.min(target, 16.25);
+      }
       const safeGap = 3.5 + vehicle.speed * 1.3;
       if (gap < safeGap + 25) {
         target = Math.min(
@@ -320,8 +355,8 @@ export class TrafficManager {
       }
       vehicle.s += direction * travel;
 
-      let targetU = vehicle.targetLane * direction;
-      if (vehicle.kind === "rickshaw" || vehicle.kind === "easybike") {
+      let targetU = trafficLaneOffset(vehicle.s, vehicle.targetLane) * direction;
+      if (profile.lanes !== 2 && (vehicle.kind === "rickshaw" || vehicle.kind === "easybike")) {
         targetU +=
           direction *
           (0.48 + 0.16 * Math.sin(this.simulationTime * 0.8 + vehicle.id));
@@ -329,6 +364,14 @@ export class TrafficManager {
 
       const lateralStep = (vehicle.rival ? 1.7 : 1.15) * dt;
       vehicle.u += clamp(targetU - vehicle.u, -lateralStep, lateralStep);
+      const laneEdge = profile.carriagewayWidth - vehicle.width / 2 - 0.12;
+      vehicle.u =
+        direction *
+        clamp(
+          vehicle.u * direction,
+          vehicle.width / 2 + 0.12,
+          Math.max(vehicle.width / 2 + 0.12, laneEdge)
+        );
       if (Math.abs(targetU - vehicle.u) < 0.12) {
         vehicle.lane = vehicle.targetLane;
       }

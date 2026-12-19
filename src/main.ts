@@ -1,17 +1,26 @@
 import "./style.css";
-import { Game } from "./core/Game";
+import "./v4/v4.css";
+import { Simulation } from "./v4/Simulation";
 
 try {
-  const game = new Game();
+  const game = new Simulation();
   game.start();
 } catch (error) {
-  console.error("Game initialization failed:", error);
-  const message = document.createElement("div");
-  message.style.cssText = [
-    "position:fixed", "inset:0", "z-index:100", "display:grid",
-    "place-items:center", "padding:30px", "background:#081a20",
-    "color:#f5f3e9", "text-align:center"
+  console.error("Project Shapla V4 initialization failed:", error);
+  const screen = document.createElement("section");
+  screen.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "z-index:100",
+    "display:grid",
+    "place-items:center",
+    "padding:25px",
+    "text-align:center",
+    "background:#081a20",
+    "color:#f5f3e9",
+    "font-family:sans-serif",
   ].join(";");
-  message.textContent = "Unable to start the 3D engine. Use an updated browser with WebGL 2 enabled.";
-  document.body.appendChild(message);
+  const description = error instanceof Error ? error.message : String(error);
+  screen.textContent = "Project Shapla V4 could not start. Please check WebGL 2 support. " + description;
+  document.body.appendChild(screen);
 }

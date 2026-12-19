@@ -1,3 +1,4 @@
+import type { FleetSpec } from "../vehicles/BusFleet";
 import * as THREE from "three";
 import type { BusModel } from "../vehicles/BusModel";
 
@@ -25,6 +26,18 @@ export class HighwayCamera {
   ];
 
   constructor(private camera: THREE.PerspectiveCamera, private model: BusModel) {}
+
+  configureFleet(fleet: FleetSpec): void {
+    const length = fleet.length;
+    const cabinHeight = Math.min(1.12, fleet.height / 3.65);
+    this.positions[0].set(0, fleet.height + 2.05, -length - 3.8);
+    this.positions[1].set(-0.62, 2.56 * cabinHeight, (4.58 * length) / 12.18);
+    this.targets[1].set(-0.62, 2.31 * cabinHeight, 42);
+    this.positions[2].set(0, fleet.height + 0.25, length + 3);
+    this.positions[3].set(length + 0.5, fleet.height + 0.85, -2.5);
+    this.positions[4].set(0, 3.2, -length / 2 - 0.6);
+    this.initialized = false;
+  }
 
   next(): void {
     this.mode = (this.mode + 1) % this.positions.length;

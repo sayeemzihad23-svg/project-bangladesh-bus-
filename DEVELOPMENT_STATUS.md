@@ -40,3 +40,45 @@
 The V2 highway is fictional and does not represent a geographically
 verified national road corridor.
 
+## Project Shapla V3 — 0.3.0-alpha
+
+### Source implementation
+- Five district terminals
+- Full and quick route selection
+- Passenger service mode
+- Dynamic road widths
+- Expressway, divided and regional sections
+- Open shoulder slowdown
+- Terminal boarding bays
+- Passenger destination tracking
+- BDT economy
+- Collision, signal, speed and missed-stop fines
+- Three original fleet configurations
+- Fleet-dependent physics
+- Fleet-dependent collision dimensions
+- Bilingual service HUD
+- End-of-trip financial report
+- Local cash and selection persistence
+- V3 regression tests
+
+### Automated verification
+- npm test: Failed
+- npm run build: Passed
+
+### Pending manual verification
+- Android Chrome
+- Touch interaction
+- Mobile frame rate
+- Visual alignment
+- Traffic congestion tuning
+- Terminal accessibility
+- Route completion
+- GitHub Pages deployment
+
+### Geographic status
+This version uses a compressed procedural corridor with genuine
+Bangladesh district names. A verified real-world road geometry
+import remains pending.
+
+### Release status
+Development alpha. Production approval pending manual QA.
