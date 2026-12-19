@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081A20">
+  <title>Bangladesh Ultimate Highway Bus Simulator</title>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <section id="menu" class="overlay">
+    <div class="brand">
+      <div class="emblem">PH</div>
+      <div class="eyebrow">SHAPLA INTERACTIVE</div>
+      <h1>BANGLADESH</h1>
+      <h2>ULTIMATE HIGHWAY<br>BUS SIMULATOR</h2>
+      <p id="tagline"></p>
+      <button id="start" class="primary"></button>
+      <button id="language"></button>
+      <small id="build"></small>
+    </div>
+  </section>
+  <section id="hud" hidden>
+    <div class="instruments">
+      <div>
+        <strong id="speed">0</strong> <span>km/h</span>
+      </div>
+      <div id="gear">P</div>
+      <div id="rpm">650 RPM</div>
+      <div id="fuel">240 L</div>
+    </div>
+    <div id="roadStatus"></div>
+    <div class="actions">
+      <button id="pause"></button>
+      <button id="camera"></button>
+      <button id="reset"></button>
+    </div>
+    <div id="wheel">
+      <div class="spoke horizontal"></div>
+      <div class="spoke vertical"></div>
+      <div class="hub">PH</div>
+    </div>
+    <button id="horn"></button>
+    <div id="gears">
+      <button data-gear="P">P</button>
+      <button data-gear="R">R</button>
+      <button data-gear="N">N</button>
+      <button data-gear="D">D</button>
+    </div>
+    <div class="pedals">
+      <button id="brake"></button>
+      <button id="gas"></button>
+    </div>
+  </section>
+  <section id="pauseMenu" class="overlay" hidden>
+    <div class="dialog">
+      <h2 id="pauseTitle"></h2>
+      <button id="resume" class="primary"></button>
+      <button id="quit"></button>
+    </div>
+  </section>
+  <div id="portrait">
+    <div>↻</div>
+    <p id="rotateText"></p>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

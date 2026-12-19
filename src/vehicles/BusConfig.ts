@@ -1,0 +1,22 @@
+export const BUS = {
+  id: "ph120",
+  company: "Padma Horizon",
+  model: "PH-120 Executive",
+  massKg: 13500,
+  length: 12,
+  width: 2.5,
+  height: 3.65,
+  wheelbase: 6.1,
+  engineTorqueNm: 1450,
+  finalDrive: 3.7,
+  transmissionEfficiency: 0.87,
+  wheelRadius: 0.51,
+  gearRatios: [5.4, 3.4, 2.2, 1.5, 1.0, 0.76],
+  maxSpeed: 110 / 3.6,
+  maxReverseSpeed: 12 / 3.6,
+  brakeForce: 81000,
+  dragCoefficient: 0.69,
+  frontalArea: 8.4,
+  fuelCapacity: 240,
+  passengerCapacity: 42
+} as const;

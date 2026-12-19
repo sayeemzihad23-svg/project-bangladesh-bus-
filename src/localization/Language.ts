@@ -1,0 +1,42 @@
+export const messages = {
+  en: {
+    tagline: "THE REAL ROADS. THE REAL JOURNEY. BANGLADESH.",
+    start: "START TRAINING",
+    language: "বাংলা",
+    build: "PH-120 EXECUTIVE • ALPHA 0.1 • TRAINING CIRCUIT",
+    pause: "PAUSE",
+    camera: "CAM",
+    reset: "RESET",
+    brake: "BRAKE",
+    gas: "GAS",
+    horn: "HORN",
+    pauseTitle: "JOURNEY PAUSED",
+    resume: "RESUME",
+    quit: "MAIN MENU",
+    rotateText: "Rotate your phone to landscape",
+    road: "TRAINING CIRCUIT",
+    offRoad: "OFF ROAD",
+    parked: "Select D to drive",
+    shiftWarning: "Stop before changing direction"
+  },
+  bn: {
+    tagline: "বাস্তব সড়ক। বাস্তব যাত্রা। বাংলাদেশ।",
+    start: "প্রশিক্ষণ শুরু",
+    language: "English",
+    build: "পিএইচ-১২০ • আলফা ০.১ • প্রশিক্ষণ ট্র্যাক",
+    pause: "বিরতি",
+    camera: "ক্যামেরা",
+    reset: "রিসেট",
+    brake: "ব্রেক",
+    gas: "গতি",
+    horn: "হর্ন",
+    pauseTitle: "যাত্রা স্থগিত",
+    resume: "চালিয়ে যান",
+    quit: "মূল মেনু",
+    rotateText: "ফোনটি আড়াআড়ি করুন",
+    road: "প্রশিক্ষণ ট্র্যাক",
+    offRoad: "রাস্তার বাইরে",
+    parked: "চালাতে D নির্বাচন করুন",
+    shiftWarning: "গিয়ার পরিবর্তনের আগে থামুন"
+  }
+} as const;
