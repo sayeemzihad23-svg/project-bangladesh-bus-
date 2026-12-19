@@ -1,0 +1,169 @@
+#raceStart {
+  margin-left: 6px;
+  background: #a43836;
+  border-color: #e67969;
+}
+
+#v2Panel {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: 93px;
+  min-width: 132px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #071a20dc;
+  border-left: 3px solid #e8bf62;
+  color: #f5f3e9;
+  line-height: 1.5;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+#v2Race {
+  color: #f1c76b;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+#v2Score {
+  font-weight: 700;
+  color: #e1e8e3;
+}
+
+#v2HealthRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+}
+
+#v2Health {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #38494d;
+}
+
+#v2HealthFill {
+  height: 100%;
+  width: 100%;
+  background: #2bdd86;
+  transition: width 0.18s linear;
+}
+
+#v2Warning,
+#v2Signal {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-align: center;
+}
+
+#v2Warning {
+  top: 27%;
+  color: #ffe9e0;
+  background: #9e2d29e8;
+  border: 1px solid #ff9c84;
+}
+
+#v2Warning.positive {
+  color: #eaffda;
+  background: #08775be8;
+  border-color: #71dfad;
+}
+
+#v2Signal {
+  top: 51px;
+  background: #07151ae3;
+}
+
+#v2End {
+  justify-content: center;
+  z-index: 12;
+  background: #07161cce;
+}
+
+.v2EndCard {
+  width: min(430px, 86vw);
+  padding: 25px;
+  text-align: center;
+  border-radius: 15px;
+  border-top: 4px solid #f1c76b;
+  background: #102b32;
+}
+
+.v2EndBrand {
+  color: #f1c76b;
+  font-size: 10px;
+  letter-spacing: 4px;
+  margin-bottom: 12px;
+}
+
+.v2EndCard h2 {
+  font-size: clamp(24px, 5vw, 46px);
+}
+
+.v2EndCard button {
+  margin: 4px;
+}
+
+@media (max-height: 440px) {
+  #v2Panel {
+    top: 85px;
+    min-width: 118px;
+    padding: 5px 9px;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  #v2Race {
+    font-size: 12px;
+  }
+  #v2Warning {
+    top: 32%;
+  }
+  #v2Signal {
+    top: 44px;
+  }
+  .brand .primary,
+  #raceStart,
+  #language {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  #v2Signal {
+    top: 118px;
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+  #v2Warning {
+    top: 44%;
+    font-size: 11px;
+  }
+  #raceStart {
+    margin-left: 3px;
+  }
+}
+
+@media (max-height: 350px) {
+  #v2Panel {
+    top: 76px;
+    min-width: 105px;
+    line-height: 1.2;
+    padding: 4px 7px;
+  }
+  #v2Signal {
+    top: 114px;
+  }
+  #v2Warning {
+    top: 46%;
+  }
+}
