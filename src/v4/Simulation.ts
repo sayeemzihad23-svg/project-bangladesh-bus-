@@ -1,3 +1,4 @@
+import { V4LiveFX } from "./v4fx";
 import * as THREE from "three";
 import { COACHES } from "./Fleet";
 import { ROUTES, isFillingStation, isPoliceCheckpoint } from "./Routes";
@@ -59,6 +60,7 @@ export class Simulation {
   private cameraMode = 0;
   private shake = 0;
   private initializedCamera = false;
+  private fx?: V4LiveFX;
   private cameraTarget = new THREE.Vector3();
   private cameraPosition = new THREE.Vector3();
   private cameraSmooth = new THREE.Vector3();
@@ -444,6 +446,13 @@ export class Simulation {
     const h = bus.coach.height;
     const root = this.model.root;
     const cockpit = this.cameraMode === 1;
+    if (!this.fx && this.scene) {
+      this.fx = new V4LiveFX(this.scene);
+      (window as any).__v4fx = this.fx;
+    }
+    if (this.fx) {
+      this.fx.update(dt, this.model.root.position, bus.speed);
+    }
     this.model.exterior.visible = !cockpit;
     this.model.cockpit.visible = cockpit;
 
