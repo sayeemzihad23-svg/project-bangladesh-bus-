@@ -17,6 +17,20 @@ type State = "menu" | "drive" | "pause" | "result";
 type Mode = "service" | "drive" | "race";
 
 export class Simulation {
+  private licensePoints = 12;
+  private policeTimer = 0;
+  private lastPoliceS = -9999;
+  private lastPedS = -9999;
+  private lastBreakerS = -9999;
+  private lastTollS = -9999;
+  private lastFightS = -9999;
+  private redSignal = false;
+  private totalTolls = 0;
+  private totalFines = 0;
+  private totalBumps = 0;
+  private eventTimer = 0;
+  private dramaTimer = 0;
+
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(65, 1, 0.1, 550);
   private renderer = new THREE.WebGLRenderer({ canvas: el("game") as HTMLCanvasElement, antialias: false, powerPreference: "high-performance" });
