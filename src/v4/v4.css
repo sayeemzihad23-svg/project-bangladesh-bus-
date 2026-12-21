@@ -332,3 +332,8 @@
 #v4dial {
   display: none !important;
 }
+
+/* v4-ui-rearrange: Hide License button completely */
+button[data-action="license"], .license-btn, #licenseBtn {
+  display: none !important;
+}

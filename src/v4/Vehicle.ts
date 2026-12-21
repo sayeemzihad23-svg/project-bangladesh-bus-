@@ -136,7 +136,7 @@ export class Vehicle {
     this.rollV += ((rollTarget - this.roll) * 38 - this.rollV * bus.damping) * dt;
     this.pitch += this.pitchV * dt;
     this.roll += this.rollV * dt;
-    this.bounce = Math.sin(this.s * 1.5) * Math.min(1, v / 13) * (0.006 + roughness * 0.032);
+    this.bounce = Math.sin(this.s * 1.5) * Math.min(1, v / 13) * (0.002 + roughness * 0.012);
 
     if (this.rpm > 0) {
       this.fuel = Math.max(0, this.fuel - ((1.7 + throttle * (13 + this.rpm * 0.008)) * dt) / 3600);
@@ -162,14 +162,16 @@ export class Vehicle {
     if (approach <= 0.01) return 0;
 
     const projection = Math.sin(yaw) * hit.nx + Math.cos(yaw) * hit.nz;
-    this.speed += projection * approach * 1.08;
+    this.speed += projection * approach * 0.85;
+    if (this.gear === "D" && this.speed < 0) this.speed = 0;
+    if (this.gear === "R" && this.speed > 0) this.speed = 0;
     this.lateralVelocity += side * approach * 0.16;
     return approach;
   }
 
   damage(approach: number): void {
     if (approach < 1.35) return;
-    const damage = clamp(Math.pow(approach - 1.2, 1.35) * 0.68, 0, 95);
+    const damage = clamp(Math.pow(approach - 1.2, 1.35) * 0.15, 0, 95);
     this.health = Math.max(0, this.health - damage);
     if (approach > 8) this.stall = Math.min(4.5, 0.5 + approach * 0.1);
     if (this.health <= 0) {

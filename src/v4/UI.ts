@@ -69,7 +69,7 @@ export class UI {
 
     const hornBtn = document.createElement("button");
     hornBtn.id = "v4horn";
-    hornBtn.textContent = "📢 HORN";
+    hornBtn.textContent = "💡 LIGHT";
     el("hud").appendChild(hornBtn);
 
     const repBtn = document.createElement("button");
@@ -109,6 +109,7 @@ export class UI {
     const licBtn = document.createElement("button");
     licBtn.id = "v4licenseBtn";
     licBtn.textContent = "🪪 LICENSE";
+    licBtn.style.display = "none";
     el("hud").appendChild(licBtn);
 
     const licModal = document.createElement("div");

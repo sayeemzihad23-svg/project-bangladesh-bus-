@@ -1,3 +1,20 @@
+
+// v4RealisticAsphalt: adds fine aggregate grain & subtle tire tracks
+function enhanceAsphaltCanvas(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 26;
+    d[i] = Math.max(0, Math.min(255, d[i] + n));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+  }
+  ctx.putImageData(img, 0, 0);
+  // Subtle dark tire wear strips
+  ctx.fillStyle = "rgba(0,0,0,0.09)";
+  ctx.fillRect(w * 0.22, 0, w * 0.14, h);
+  ctx.fillRect(w * 0.64, 0, w * 0.14, h);
+}
 import * as THREE from "three";
 
 export function randomGenerator(seed: number): () => number {

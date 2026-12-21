@@ -45,8 +45,8 @@ export class World {
   }
 
   setTime(mode: number): void {
-    this.mode = mode % 3;
-    this.scene.background = this.skies[this.mode];
+    this.mode = ((mode % 3) + 3) % 3;
+    this.scene.background = this.mode === 0 ? new THREE.Color(0x87ceeb) : this.skies[this.mode];
     this.scene.fog = new THREE.Fog(
       [0xb8d3de, 0xbc9b89, 0x101e30][this.mode],
       [145, 115, 60][this.mode],
@@ -422,4 +422,107 @@ export class World {
     emit(medians, this.boxes, this.concreteMaterial);
     return chunk;
   }
+
+  // v4RealBDWorld: Bangladeshi buildings, red-white bollards, flyover railings, bridges, river water & toll plaza
+  private addBDChunkDecor(group: THREE.Group, startS: number, endS: number, road: any): void {
+    const midS = (startS + endS) * 0.5;
+    const profile = road.profile(midS);
+    const leftEdge = profile.leftEdge ?? -7;
+    const rightEdge = profile.rightEdge ?? 7;
+
+    const isFlyover = midS >= 150 && midS <= 1950; // Jatrabari / Mayor Hanif Flyover
+    const isBridge =
+      (midS >= 8200 && midS <= 9000) ||   // Kanchpur Bridge
+      (midS >= 24100 && midS <= 25400) || // Meghna Bridge
+      (midS >= 39500 && midS <= 41000);   // Meghna-Gumti Bridge
+    const isToll = midS >= 23800 && midS <= 24100; // Meghna Toll Plaza
+
+    const pos = new THREE.Vector3();
+    const put = (mesh: THREE.Object3D, s: number, u: number, y: number) => {
+      road.point(s, u, y, pos);
+      mesh.position.copy(pos);
+      mesh.rotation.y = road.yaw(s);
+      group.add(mesh);
+    };
+
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.7 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+    const concMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+    const waterMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.35 });
+    const bldgColors = [0xe2d5c4, 0xd4a373, 0xcbd5e1, 0xfde68a, 0xbfa59e, 0xa7f3d0];
+
+    // 1. Red-White Highway Bollards along both edges (skip on bridges)
+    if (!isBridge && !isFlyover) {
+      for (let s = startS + 6; s < endS; s += 18) {
+        for (const u of [leftEdge - 0.9, rightEdge + 0.9]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.28), whiteMat);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.3), redMat);
+          cap.position.y = 0.22;
+          post.add(cap);
+          put(post, s, u, 0.48);
+        }
+      }
+    }
+
+    // 2. Flyover concrete side walls & pillars
+    if (isFlyover) {
+      const len = endS - startS;
+      for (const u of [leftEdge - 0.35, rightEdge + 0.35]) {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.35, len), concMat);
+        put(wall, midS, u, 0.68);
+      }
+    }
+
+    // 3. Bridge steel guardrails + blue river water underneath
+    if (isBridge) {
+      const len = endS - startS;
+      const river = new THREE.Mesh(new THREE.PlaneGeometry(140, len + 20), waterMat);
+      river.rotation.x = -Math.PI / 2;
+      put(river, midS, 0, -4.5);
+      for (const u of [leftEdge - 0.4, rightEdge + 0.4]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.5, len), concMat);
+        put(rail, midS, u, 0.75);
+      }
+    }
+
+    // 4. Meghna Toll Plaza overhead canopy
+    if (isToll) {
+      const width = rightEdge - leftEdge + 6;
+      const canopy = new THREE.Mesh(
+        new THREE.BoxGeometry(width, 1.2, 8),
+        new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.5 })
+      );
+      put(canopy, midS, (leftEdge + rightEdge) * 0.5, 6.8);
+      for (const u of [leftEdge - 1, rightEdge + 1, (leftEdge + rightEdge) * 0.5]) {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.8, 1.2), whiteMat);
+        put(pillar, midS, u, 3.4);
+      }
+    }
+
+    // 5. Roadside Bangladeshi buildings & shops (every chunk except bridges/flyovers)
+    if (!isBridge && !isFlyover && !isToll) {
+      for (const side of [-1, 1]) {
+        const baseU = side < 0 ? leftEdge - 9.5 : rightEdge + 9.5;
+        const count = 2;
+        for (let i = 0; i < count; i++) {
+          const s = startS + (endS - startS) * (i === 0 ? 0.25 : 0.75);
+          const seed = Math.abs(Math.sin(s * 0.13 + side * 7.1));
+          const w = 7 + seed * 6;
+          const h = 5 + ((seed * 17) % 14); // 2 to 5 story BD buildings
+          const d = 8 + ((seed * 9) % 7);
+          const col = bldgColors[Math.floor(seed * bldgColors.length) % bldgColors.length];
+          const bldg = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, d),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })
+          );
+          // Dark roof rim
+          const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3), concMat);
+          rim.position.y = h / 2 + 0.15;
+          bldg.add(rim);
+          put(bldg, s, baseU + side * (w * 0.5 + 1.5), h / 2);
+        }
+      }
+    }
+  }
+
 }

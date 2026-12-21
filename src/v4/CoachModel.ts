@@ -196,12 +196,24 @@ export class CoachModel {
         for (let j = 0; j < 6; j++) {
           const angle = (j * Math.PI) / 3;
           const bolt = new THREE.Mesh(
-            new THREE.BoxGeometry(0.045, 0.055, 0.055),
-            new THREE.MeshStandardMaterial({ color: 0x40484c })
+            new THREE.BoxGeometry(0.06, 0.08, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.75, roughness: 0.12 })
           );
           bolt.position.set(side * 0.153, Math.sin(angle) * 0.19, Math.cos(angle) * 0.19);
           assembly.add(bolt);
         }
+        const spoke = new THREE.Mesh(
+          new THREE.BoxGeometry(0.05, 0.56, 0.07),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+        );
+        spoke.position.set(side * 0.155, 0, 0);
+        assembly.add(spoke);
+        const spoke2 = new THREE.Mesh(
+          new THREE.BoxGeometry(0.05, 0.07, 0.56),
+          new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.4 })
+        );
+        spoke2.position.set(side * 0.155, 0, 0);
+        assembly.add(spoke2);
         this.wheels.push(assembly);
         this.exterior.add(assembly);
       }

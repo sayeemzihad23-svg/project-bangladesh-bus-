@@ -1,3 +1,4 @@
+import { N1_YAWS } from "./n1_yaws";
 import * as THREE from "three";
 import type { Route } from "./Routes";
 
@@ -41,14 +42,13 @@ export class Road {
   }
 
   yaw(s: number): number {
-    const seed = this.route.seed;
-    const hill = this.mountainous ? fade((s / this.route.length - 0.45) / 0.2) : 0;
-    return (
-      0.24 * Math.sin((s + seed) / 185) +
-      0.15 * Math.sin((s + seed * 2) / 94) +
-      0.09 * Math.sin((s - seed) / 53) +
-      hill * 0.39 * Math.sin((s + seed) / 75)
-    );
+    // Use real GPS N1 (Dhaka -> Chittagong -> Cox's Bazar) curvature!
+    const t = clamp(s / Math.max(1, this.route.length), 0, 0.9999);
+    const f = t * (N1_YAWS.length - 1);
+    const i = Math.floor(f);
+    const a = N1_YAWS[i] ?? 0;
+    const b = N1_YAWS[Math.min(i + 1, N1_YAWS.length - 1)] ?? a;
+    return a + (b - a) * (f - i);
   }
 
   curve(s: number): number {
@@ -94,7 +94,7 @@ export class Road {
       width,
       leftEdge: width + bay,
       rightEdge: -width,
-      divider: divided,
+      divider: divided && (Math.floor(s / 180) % 5 < 2),
       rail: divided,
       terminal,
       bay,

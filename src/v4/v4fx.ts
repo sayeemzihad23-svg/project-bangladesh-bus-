@@ -141,11 +141,38 @@ export class V4LiveFX {
   }
 
   triggerHit() {
-    if (!this.flashEl) return;
-    this.flashEl.style.opacity = "1";
+    if (!this.flashEl) this.buildFlash();
+    if (this.flashEl) {
+      this.flashEl.style.transition = "none";
+      this.flashEl.style.opacity = "1";
+      setTimeout(() => {
+        if (this.flashEl) {
+          this.flashEl.style.transition = "opacity 450ms ease";
+          this.flashEl.style.opacity = "0";
+        }
+      }, 120);
+    }
+    let splat = document.getElementById("v4bloodSplatter");
+    if (!splat) {
+      splat = document.createElement("div");
+      splat.id = "v4bloodSplatter";
+      splat.style.cssText =
+        "position:fixed;inset:0;pointer-events:none;z-index:10000;opacity:0;transition:opacity 180ms ease;background:" +
+        "radial-gradient(circle at 38% 58%, rgba(165,0,0,0.88) 0%, rgba(120,0,0,0.6) 6%, transparent 11%)," +
+        "radial-gradient(circle at 62% 45%, rgba(180,0,0,0.85) 0%, rgba(110,0,0,0.5) 8%, transparent 14%)," +
+        "radial-gradient(circle at 50% 72%, rgba(140,0,0,0.9) 0%, transparent 13%)," +
+        "radial-gradient(circle at 28% 35%, rgba(170,0,0,0.75) 0%, transparent 9%)," +
+        "radial-gradient(circle at 74% 66%, rgba(150,0,0,0.8) 0%, transparent 10%);";
+      document.body.appendChild(splat);
+    }
+    splat.style.transition = "none";
+    splat.style.opacity = "1";
     setTimeout(() => {
-      if (this.flashEl) this.flashEl.style.opacity = "0";
-    }, 220);
+      if (splat) {
+        splat.style.transition = "opacity 900ms ease";
+        splat.style.opacity = "0";
+      }
+    }, 350);
   }
 
   update(dt: number, busPos: THREE.Vector3) {

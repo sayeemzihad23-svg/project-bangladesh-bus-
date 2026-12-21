@@ -1,3 +1,4 @@
+import { V4Upgrades } from "./v4upgrades";
 import { V4LiveFX } from "./v4fx";
 import * as THREE from "three";
 import { COACHES } from "./Fleet";
@@ -81,6 +82,8 @@ export class Simulation {
 
   constructor() {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.scene.add(this.model.root);
@@ -122,7 +125,7 @@ export class Simulation {
     el("reset").onclick = () => this.resetPosition();
     el("camera").onclick = () => this.action("c");
     el("v4door").onclick = () => this.openDoor();
-    el("v4horn").onclick = () => this.sound.airHorn();
+    el("v4horn").onclick = () => this.action("light");
     el("v4fuel").onclick = () => this.refuel();
     el("v4left").onclick = () => this.action("q");
     el("v4right").onclick = () => this.action("e");
@@ -326,24 +329,37 @@ export class Simulation {
     }
 
     for (const actor of this.traffic.actors) {
-      if (!actor.mesh.visible || Math.abs(actor.s - bus.s) > 22) continue;
+      if (!actor.mesh.visible || Math.abs(actor.s - bus.s) > 36) continue;
       const hit = contact(bus.footprint(), this.traffic.footprint(actor));
       if (!hit) continue;
       const key = `vehicle:${actor.id}`;
       touched.add(key);
       const angle = this.road.yaw(actor.s);
       const speed = bus.resolve(hit, Math.sin(angle) * actor.speed * actor.direction, Math.cos(angle) * actor.speed * actor.direction);
+      // Hard anti-overlap push-back so oncoming buses never clip inside the player bus
+      if (actor.direction < 0 && Math.abs(bus.speed) > 1) {
+        actor.s -= 0.45;
+      } else {
+        actor.s += 0.45;
+      }
       if (!this.contacts.has(key)) {
         strongest = Math.max(strongest, speed);
-        if (speed > 2) {
-          actor.stopped = 2.7;
-          actor.speed *= 0.36;
+        if (speed > 0.8) {
+          actor.stopped = 3.2;
+          actor.speed *= 0.2;
+          if (actor.direction < 0) {
+            bus.speed *= 0.45; // Solid head-on impact slowdown
+          }
         }
+      } else if (speed > 1.2) {
+        // Still overlapping on next frame: keep slowing both vehicles
+        actor.speed *= 0.35;
+        bus.speed *= 0.7;
       }
     }
 
     this.contacts = touched;
-    if (strongest >= 1.35 && this.elapsed - this.lastDamage > 0.7) {
+    if (strongest >= 0.65 && this.elapsed - this.lastDamage > 0.35) {
       this.lastDamage = this.elapsed;
       bus.damage(strongest);
       this.sound.scream();
@@ -448,10 +464,13 @@ export class Simulation {
     const cockpit = this.cameraMode === 1;
     if (!this.fx && this.scene) {
       this.fx = new V4LiveFX(this.scene);
+      (window as any).__v4up = new V4Upgrades(this.model.root);
       (window as any).__v4fx = this.fx;
     }
     if (this.fx) {
       this.fx.update(dt, this.model.root.position);
+      (window as any).__v4up?.update(dt);
+    (window as any).__v4up?.setDrivingState(Math.abs(this.bus.speed) > 1.2);
     }
     this.model.exterior.visible = !cockpit;
     this.model.cockpit.visible = cockpit;
@@ -490,7 +509,7 @@ export class Simulation {
       this.cameraSmooth.copy(this.cameraPosition);
       this.initializedCamera = true;
     } else {
-      this.cameraSmooth.lerp(this.cameraPosition, 1 - Math.exp(-11 * dt));
+      this.cameraSmooth.copy(this.cameraPosition);
     }
 
     this.camera.position.copy(this.cameraSmooth);
@@ -500,6 +519,19 @@ export class Simulation {
       this.shake *= Math.exp(-7 * dt);
     }
     this.camera.lookAt(this.cameraTarget);
+    // v4RealSpeedFov: dynamic FOV for 40-50+ km/h speed feel + gentle highway suspension sway
+    const _spdKmh = Math.abs(this.bus.speed) * 3.6;
+    const _sf = Math.min(1, Math.max(0, (_spdKmh - 12) / 85));
+    const _targetFov = 60 + _sf * 16;
+    if (Math.abs(this.camera.fov - _targetFov) > 0.05) {
+      this.camera.fov += (_targetFov - this.camera.fov) * Math.min(1, dt * 4.5);
+      this.camera.updateProjectionMatrix();
+    }
+    const _t = performance.now() * 0.001;
+    const _sway = Math.sin(_t * 2.1) * 0.006 * _sf + (this.controls.steering || 0) * _sf * 0.03;
+    const _bump = Math.sin(_t * 9.5) * 0.015 * _sf;
+    this.camera.rotation.z += _sway;
+    this.camera.position.y += _bump;
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -550,6 +582,9 @@ export class Simulation {
         if (false && edgeDist > 0 && Math.abs(this.bus.speed) > 4 && Math.abs(this.bus.s - this.lastPedS) > 120) {
           this.lastPedS = this.bus.s;
           this.flashBlood();
+          this.fx?.triggerHit();
+          (window as any).__v4up?.triggerCrack();
+      (window as any).__v4up?.playCrash();
           this.sound.scream();
           this.penalize(3, 5000, "PEDESTRIAN HIT! −৳5000 (-3 PTS)", "পথচারী আহত/রক্তপাত! −৳৫০০০ (-৩ পয়েন্ট)");
         }
